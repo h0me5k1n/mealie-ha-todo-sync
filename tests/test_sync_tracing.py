@@ -34,3 +34,25 @@ def test_setup_tracing_enabled_builds_real_provider(monkeypatch):
     finally:
         captured["tp"].shutdown()
         monkeypatch.setattr(sync, "_tracer_provider", None, raising=False)
+
+
+def _resource_service_name(monkeypatch):
+    monkeypatch.setenv("OTEL_ENABLED", "true")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "localhost:4317")
+    captured = {}
+    monkeypatch.setattr(sync.trace, "set_tracer_provider", lambda p: captured.setdefault("tp", p))
+    sync._setup_tracing()
+    try:
+        return captured["tp"].resource.attributes["service.name"]
+    finally:
+        captured["tp"].shutdown()
+        monkeypatch.setattr(sync, "_tracer_provider", None, raising=False)
+
+
+def test_service_name_defaults_when_otel_service_name_unset(monkeypatch):
+    assert _resource_service_name(monkeypatch) == sync.DEFAULT_SERVICE_NAME
+
+
+def test_otel_service_name_overrides_default(monkeypatch):
+    monkeypatch.setenv("OTEL_SERVICE_NAME", "custom-sync")
+    assert _resource_service_name(monkeypatch) == "custom-sync"

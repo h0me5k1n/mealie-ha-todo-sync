@@ -35,6 +35,8 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
+DEFAULT_SERVICE_NAME = "mealie-ha-todo-sync"
+
 
 def _require_env(name: str) -> str:
     value = os.getenv(name)
@@ -64,7 +66,11 @@ def _setup_tracing() -> None:
     # Normalise: the gRPC exporter wants host:port without a scheme.
     endpoint = endpoint.removeprefix("http://").removeprefix("https://")
 
-    resource = Resource.create({"service.name": "mealie-ha-todo-sync"})
+    # OTEL_SERVICE_NAME (standard OTel variable) names the service when set;
+    # Resource.create() reads it. An explicit service.name attribute would
+    # override it, so only pass the default when the variable is unset.
+    attributes = {} if os.getenv("OTEL_SERVICE_NAME") else {"service.name": DEFAULT_SERVICE_NAME}
+    resource = Resource.create(attributes)
     provider = TracerProvider(resource=resource)
     exporter = OTLPSpanExporter(endpoint=endpoint, insecure=True)
     provider.add_span_processor(BatchSpanProcessor(exporter))

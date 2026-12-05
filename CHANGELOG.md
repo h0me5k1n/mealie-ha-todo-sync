@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `OTEL_SERVICE_NAME` now sets the service name on exported traces, as the OpenTelemetry spec intends; it was previously ignored because the name was hardcoded. The default is still `mealie-ha-todo-sync`
+
 - certifi bumped to 2026.10.23: the previous version trusted emSign root CAs whose intermediate CA keys were compromised (GHSA-6q48-6c7w-9gw2)
 - Docker builds no longer copy `.env`, `.venv`, `.git` or test files into the image; a locally built image previously contained the `.env` secrets
 
