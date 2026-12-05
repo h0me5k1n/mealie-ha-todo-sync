@@ -47,6 +47,7 @@ def _clean_sync_env(monkeypatch):
         "ITEM_TAG_POSITION",
         "OTEL_ENABLED",
         "OTEL_EXPORTER_OTLP_ENDPOINT",
+        "OTEL_SERVICE_NAME",
     ):
         monkeypatch.delenv(name, raising=False)
 

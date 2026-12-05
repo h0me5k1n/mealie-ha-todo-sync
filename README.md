@@ -101,6 +101,7 @@ Copy `.env.example` to `.env` and fill in your values:
 | `ITEM_TAG_POSITION` | no | `suffix` | `suffix` or `prefix` |
 | `OTEL_ENABLED` | no | `false` | Set to `true` to enable tracing — requires an OTLP collector reachable at `OTEL_EXPORTER_OTLP_ENDPOINT` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | `localhost:4317` | OTel Collector gRPC endpoint (host:port, no scheme) — ignored when `OTEL_ENABLED=false` |
+| `OTEL_SERVICE_NAME` | no | `mealie-ha-todo-sync` | Service name on exported traces (standard OTel variable) — set it to match how your other telemetry names this service |
 
 ---
 
