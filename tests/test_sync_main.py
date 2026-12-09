@@ -27,6 +27,9 @@ class _FakeSession:
         self._dest_items = dest_items
         self._mealie_ha_items = mealie_ha_items
 
+    def mount(self, prefix, adapter):
+        pass
+
     def get(self, url, timeout=None):
         self.calls.append(("GET", url, None))
         return make_response(200)
@@ -53,6 +56,9 @@ class _FakeSession:
 class _AlwaysFailingSession:
     def __init__(self):
         self.headers = {}
+
+    def mount(self, prefix, adapter):
+        pass
 
     def get(self, url, timeout=None):
         return make_response(500)

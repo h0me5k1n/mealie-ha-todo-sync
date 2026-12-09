@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home Assistant requests are retried when HA is briefly unavailable, e.g. restarting for an update: connection failures for every call, and 5xx responses for calls that only read (waits of 0, 4, 8 and 16 seconds). A single failed request previously failed the whole run. Calls that change a to-do list are not retried after a 5xx, because HA may already have applied them
 - `OTEL_SERVICE_NAME` now sets the service name on exported traces, as the OpenTelemetry spec intends; it was previously ignored because the name was hardcoded. The default is still `mealie-ha-todo-sync`
 - OpenTelemetry bumped to 1.45.2 / 0.66b2: opentelemetry-api 1.45.1 has a known vulnerability (CVE-2026-126360)
 - certifi bumped to 2026.10.23: the previous version trusted emSign root CAs whose intermediate CA keys were compromised (GHSA-6q48-6c7w-9gw2)
