@@ -2,12 +2,61 @@
 
 import requests
 from opentelemetry import trace
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from opentelemetry.trace import Status, StatusCode
 
 tracer = trace.get_tracer("mealie-ha-todo-sync")
 
 # (connect, read) seconds — without this a stalled HA connection hangs the run forever
 REQUEST_TIMEOUT = (5, 30)
+
+# Retries for a Home Assistant that is briefly unavailable, e.g. restarting for
+# an update. Waits between attempts are 0, 4, 8 and 16 seconds, about 30s in
+# all. Read timeouts are not retried: the 30s read timeout has already been
+# spent by then.
+RETRY_ATTEMPTS = 4
+RETRY_BACKOFF_FACTOR = 2
+RETRY_STATUSES = (500, 502, 503, 504)
+
+# Calls that change a to-do list. They retry only when the connection could not
+# be made, so HA never received the request. After a 5xx, HA may have applied
+# the change before failing, and sending it again could add an item twice.
+_WRITE_PATHS = (
+    "/api/services/todo/add_item",
+    "/api/services/todo/remove_item",
+    "/api/services/todo/update_item",
+)
+
+
+def _read_retry() -> Retry:
+    """Retry connection failures and 5xx responses, for any method (HA's reads are POSTs)."""
+    return Retry(
+        total=None,
+        connect=RETRY_ATTEMPTS,
+        read=0,
+        other=0,
+        status=RETRY_ATTEMPTS,
+        status_forcelist=RETRY_STATUSES,
+        allowed_methods=None,
+        backoff_factor=RETRY_BACKOFF_FACTOR,
+        # Return the last 5xx response, so raise_for_status() raises HTTPError
+        # as before and the span records the status code.
+        raise_on_status=False,
+    )
+
+
+def _write_retry() -> Retry:
+    """Retry only connection failures: the request never reached HA."""
+    return Retry(
+        total=None,
+        connect=RETRY_ATTEMPTS,
+        read=0,
+        other=0,
+        status=0,
+        backoff_factor=RETRY_BACKOFF_FACTOR,
+        raise_on_status=False,
+    )
 
 
 def _extract_items(data: object) -> list:
@@ -47,6 +96,13 @@ class HAClient:
                 "Content-Type": "application/json",
             }
         )
+        read_adapter = HTTPAdapter(max_retries=_read_retry())
+        self._session.mount("http://", read_adapter)
+        self._session.mount("https://", read_adapter)
+        # requests picks the adapter with the longest matching prefix.
+        write_adapter = HTTPAdapter(max_retries=_write_retry())
+        for path in _WRITE_PATHS:
+            self._session.mount(f"{self._base}{path}", write_adapter)
 
     def _post(self, path: str, payload: dict) -> dict:
         url = f"{self._base}{path}"
